@@ -48,7 +48,7 @@ case "usb":      // usb <uf2-or-dir | release-cache:version> <board> <seconds>: 
     } else {
         fw = try! Firmware.custom(at: URL(fileURLWithPath: args[2]), board: board)
     }
-    let job = USBFlashJob(firmware: fw, log: { print(ISO8601DateFormatter().string(from: Date()), $1.emoji, $0); fflush(stdout) }, flashed: {})
+    let job = USBFlashJob(firmware: fw, force: args.count > 5 && args[5] == "force", log: { print(ISO8601DateFormatter().string(from: Date()), $1.emoji, $0); fflush(stdout) }, flashed: {})
     let t = Thread { job.run() }; t.start()
     Thread.sleep(forTimeInterval: Double(args[4])!); job.stop(); Thread.sleep(forTimeInterval: 1.5)
 case "discover": // discover <bin-dir> <board> <prefix> <universes> <interface-ip>: Art-Net dry run, sends nothing

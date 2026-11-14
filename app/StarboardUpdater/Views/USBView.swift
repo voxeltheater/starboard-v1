@@ -23,6 +23,9 @@ struct USBView: View {
                         .foregroundStyle(.green)
                 }
             }
+            Toggle("Force flash: skip the board-type check", isOn: $model.usbForce)
+                .disabled(model.busy)
+                .help("Flash \(model.board.name) firmware even on boards whose firmware reports another type, for a board that was given the wrong firmware. Turns itself off when you stop flashing.")
             Text("Plug boards in one at a time. Each one is checked, flashed, verified and announced with a sound. Boards on pre-1.3 firmware: connect USB **before** powering the board, or power-cycle it.")
                 .font(.callout)
                 .foregroundStyle(.secondary)

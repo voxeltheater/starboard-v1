@@ -14,12 +14,17 @@ final class USBFlashJob {
     static let promptHint: TimeInterval = 4     // when to mention that prompt
 
     let firmware: Firmware
+    /// Skip the board-type check: flash boards whose firmware reports another
+    /// type instead of refusing them (for a board given the wrong firmware).
+    let force: Bool
     let stopFlag = StopFlag()
     private let log: (String, LogStyle) -> Void
     private let flashed: () -> Void
 
-    init(firmware: Firmware, log: @escaping (String, LogStyle) -> Void, flashed: @escaping () -> Void) {
+    init(firmware: Firmware, force: Bool = false,
+         log: @escaping (String, LogStyle) -> Void, flashed: @escaping () -> Void) {
         self.firmware = firmware
+        self.force = force
         self.log = log
         self.flashed = flashed
     }
@@ -39,6 +44,9 @@ final class USBFlashJob {
         let target = firmware.firmwareID
         let board = firmware.board
         log("Ready to flash \(target.label) onto \(board.name) boards. Plug them in one at a time.", .ready)
+        if force {
+            log("Force flash is on: boards whose firmware reports another type get \(board.name) firmware anyway.", .dim)
+        }
         if firmware.legacy {
             log("This is pre-1.3 firmware: every board plugged in gets flashed, since boards can't report whether they already have it, and a flashed board can't confirm it's running.", .dim)
         }
@@ -108,9 +116,11 @@ final class USBFlashJob {
                         }
                         continue
                     }
-                    if let other = FirmwareID(raw), other.model != board.rawValue {
+                    if let other = FirmwareID(raw), other.model != board.rawValue, force {
+                        log("This board's firmware reports \(BoardType.named(model: other.model)); force flashing \(board.name) firmware.", .warn)
+                    } else if let other = FirmwareID(raw), other.model != board.rawValue {
                         seen[port.path] = "wrong type"
-                        log("REFUSED: this is a \(BoardType.named(model: other.model)) board; the firmware is for \(board.name). Unplug it, or pick \(BoardType.named(model: other.model)) above.", .refused)
+                        log("REFUSED: this board's firmware reports \(BoardType.named(model: other.model)); the firmware picked is for \(board.name). Unplug it, or pick \(BoardType.named(model: other.model)) above. If it really is a \(board.name) board with the wrong firmware: press Stop, turn on \"Force flash\", and start again.", .refused)
                         continue
                     }
                 }

@@ -33,6 +33,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var usbRunning = false
     @Published private(set) var usbLog: [LogLine] = []
     @Published private(set) var usbFlashed = 0
+    /// Skip the board-type check. Off by default and turned off again when
+    /// flashing stops, so it can't be left on by accident.
+    @Published var usbForce = false
     private var usbJob: USBFlashJob?
 
     @Published private(set) var dmxRunning = false
@@ -131,7 +134,7 @@ final class AppModel: ObservableObject {
         usbFlashed = 0
         usbRunning = true
         let job = USBFlashJob(
-            firmware: fw,
+            firmware: fw, force: usbForce,
             log: { [weak self] text, style in
                 DispatchQueue.main.async { self?.append(text, style, usb: true) }
             },
@@ -144,6 +147,7 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async { [weak self] in
                 self?.usbRunning = false
                 self?.usbJob = nil
+                self?.usbForce = false
             }
         }.start()
     }
