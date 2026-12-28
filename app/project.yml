@@ -34,28 +34,24 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: NO
         ENABLE_USER_SCRIPT_SANDBOXING: NO
-        # PlatformIO's picotool, bundled below, is Apple silicon only.
-        ARCHS: arm64
+        # Universal, like the picotool bundled below.
+        ARCHS: $(ARCHS_STANDARD)
         ONLY_ACTIVE_ARCH: NO
     postBuildScripts:
       - name: Bundle picotool
         basedOnDependencyAnalysis: false
         script: |
-          # Copies PlatformIO's picotool (and its libusb) into Contents/Helpers,
-          # so the app works on Macs without PlatformIO, and signs them like
-          # the app (hardened runtime, secure timestamp) so archives notarize.
-          # picotool: BSD-3-Clause; libusb: LGPL-2.1, used as an unmodified
-          # separate library.
-          SRC="$HOME/.platformio/packages/tool-picotool-rp2040-earlephilhower"
+          # Copies picotool (and its libusb) from vendor/ into Contents/Helpers
+          # and signs them like the app (hardened runtime, secure timestamp)
+          # so archives notarize. See vendor/picotool/README.md.
+          set -e
+          SRC="$SRCROOT/vendor/picotool"
           DEST="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
-          if [ -x "$SRC/picotool" ]; then
-            mkdir -p "$DEST"
-            cp -f "$SRC/picotool" "$SRC/libusb-1.0.0.dylib" "$DEST/"
-            cp -f "$SRC/LICENSE.TXT" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/LICENSE-picotool.txt"
-            IDENTITY="${EXPANDED_CODE_SIGN_IDENTITY:--}"
-            STAMP="--timestamp"
-            [ "$IDENTITY" = "-" ] && STAMP="--timestamp=none"
-            codesign --force --options runtime $STAMP --sign "$IDENTITY" "$DEST/libusb-1.0.0.dylib" "$DEST/picotool"
-          else
-            echo "warning: picotool not found at $SRC. Build the firmware once with PlatformIO, then rebuild the app; until then USB flashing only works on Macs with PlatformIO or Homebrew picotool."
-          fi
+          RES="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          mkdir -p "$DEST" "$RES"
+          cp -f "$SRC/picotool" "$SRC/libusb-1.0.0.dylib" "$DEST/"
+          cp -f "$SRC/LICENSE-picotool.txt" "$SRC/LICENSE-libusb.txt" "$RES/"
+          IDENTITY="${EXPANDED_CODE_SIGN_IDENTITY:--}"
+          STAMP="--timestamp"
+          [ "$IDENTITY" = "-" ] && STAMP="--timestamp=none"
+          codesign --force --options runtime $STAMP --sign "$IDENTITY" "$DEST/libusb-1.0.0.dylib" "$DEST/picotool"

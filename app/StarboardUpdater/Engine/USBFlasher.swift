@@ -38,7 +38,7 @@ final class USBFlashJob {
     /// Runs until stopped; call on a background thread.
     func run() {
         guard let picotool = Picotool.find() else {
-            log("picotool is missing. Rebuild the app with PlatformIO installed (it bundles PlatformIO's picotool).", .fail)
+            log("picotool is missing from the app. Download Starboard Updater again.", .fail)
             return
         }
         let target = firmware.firmwareID

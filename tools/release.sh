@@ -7,6 +7,9 @@
 #      sh tools/release.sh --prerelease    publish for testing: the app lists it
 #                                          but never picks it by default
 #
+# "Latest" on GitHub is always the Mac app (tools/release-app.sh), so its
+# download link never changes; firmware releases are never marked Latest.
+#
 # Needs the GitHub CLI (brew install gh), logged in with write access.
 #
 # Releases are never overwritten: boards and the app identify a release by its
@@ -84,7 +87,7 @@ if [ -z "$(git branch -r --contains "$commit" 2>/dev/null)" ]; then
   exit 1
 fi
 
-gh release create "$tag" -R "$repo" --target "$commit" $pre \
+gh release create "$tag" -R "$repo" --target "$commit" --latest=false $pre \
   --title "Starboard firmware $version" --notes-file "$stage/RELEASE.txt" \
   "$stage"/starboard-"$version"-*.uf2 "$stage"/starboard-"$version"-*.bin
 echo

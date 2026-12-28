@@ -27,23 +27,10 @@ it. This repo is named for the **V1 hardware**; the current firmware is
 
 ## Starboard Updater (the app)
 
-Open `app/StarboardUpdater.xcodeproj` in Xcode and press Run, or build it from
-the command line:
-
-```sh
-cd app && xcodebuild -scheme StarboardUpdater -configuration Release -derivedDataPath build build
-open "build/Build/Products/Release/Starboard Updater.app"
-```
-
-Build the firmware once with PlatformIO before building the app: the app
-bundles PlatformIO's `picotool` for USB flashing, in `Contents/Helpers`. The
-app is Apple silicon only, because that `picotool` is.
-
-The app is signed by The Voxel LLC's team (98WVU7KCBB) with the hardened
-runtime, so **Product › Archive** works in Xcode (add
-`-allowProvisioningUpdates` to command-line builds). Distributing it outside
-your own Macs needs a Developer ID Application certificate for that team, then
-**Distribute App › Developer ID** in the Organizer to notarize it.
+**[Download Starboard Updater](https://github.com/voxeltheater/starboard-v1/releases/latest/download/Starboard-Updater.zip)**,
+unzip it, and move it to Applications. It runs on Apple silicon and Intel Macs
+with macOS 14 or later, and needs nothing else installed. To build it yourself,
+see [Building the app](#building-the-app).
 
 At the top of the window, pick the **board type** and the **firmware**. The
 firmware list is the releases published on GitHub (see
@@ -174,6 +161,31 @@ version.
 Boards report `SBFWID:<type>:<build time>:<version>`, where type 0 = RGB12,
 1 = MONO20 and 2 = MONO12. Send `?` over USB serial at 115200 baud to get it.
 
+## Building the app
+
+Open `app/StarboardUpdater.xcodeproj` in Xcode and press Run. Outside The Voxel
+LLC's team (98WVU7KCBB), pick your own team under Signing & Capabilities first,
+or build from the command line without one:
+
+```sh
+cd app && xcodebuild -scheme StarboardUpdater -configuration Release -derivedDataPath build \
+  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build
+open "build/Build/Products/Release/Starboard Updater.app"
+```
+
+`picotool`, which does the USB flashing, is included in `app/vendor/picotool`.
+
+To publish a new version of the app:
+
+1. Bump `MARKETING_VERSION` in `app/project.yml`, run `cd app && xcodegen`,
+   then commit and push.
+2. Run `sh tools/release-app.sh`. It builds the app, signs it as The Voxel LLC,
+   has Apple notarize it, and publishes it as release `app-v<version>`, marked
+   Latest so the download link above always gets the newest one.
+
+The script needs the GitHub CLI, Xcode signed in to The Voxel LLC's team, and a
+`Voxel-Notary` notarytool profile (the script says how to make one).
+
 ## Boards and DMX
 
 | Board | Build | DMX footprint, start address |
@@ -231,7 +243,9 @@ Each board also reports on USB serial at 115200 baud:
 | `src/main.cpp` | Firmware: DMX input, LED output, test patterns, debug LED |
 | `src/dmx_update.*` | Board side of DMX firmware updates |
 | `app/` | Starboard Updater (SwiftUI). `Engine/` has no UI code; `project.yml` regenerates the Xcode project with XcodeGen; `make_icon.swift` redraws the app icon |
-| `tools/release.sh` | Builds and publishes a release on GitHub |
+| `app/vendor/picotool/` | Universal `picotool` and `libusb`, bundled into the app |
+| `tools/release.sh` | Builds and publishes a firmware release on GitHub |
+| `tools/release-app.sh` | Builds, signs, notarizes and publishes Starboard Updater |
 | `tools/dmx_update.py` | Command-line DMX updater; the reference the app is tested against |
 | `lib/Adafruit_TLC59711/` | Vendored TLC59711 library with an arduino-pico fix (see its `STARBOARD.md`) |
 | `test/` | Host tests (above) |
