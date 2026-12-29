@@ -151,7 +151,7 @@ many times the green light flashes.
 | None seen | Check power, then try USB |
 
 When an Art-Net update finishes installing, the board restarts and the green
-light repeats its power-up flashes. On 1.3 or later, the light then stays off.
+light repeats its power-up flashes.
 
 ## More
 
