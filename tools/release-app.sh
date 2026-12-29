@@ -108,7 +108,7 @@ The Mac app that installs firmware on Starboard V1 boards, over USB or DMX.
 1. Download **Starboard-Updater.zip** below and unzip it.
 2. Move **Starboard Updater** to Applications and open it.
 
-Runs on Apple silicon and Intel Macs with macOS 14 or later. Signed by The Voxel LLC and notarized by Apple. The app downloads firmware itself, so go online once before using it on a lighting network. [How to use it](https://github.com/$repo#starboard-updater-the-app)
+Runs on Apple silicon and Intel Macs with macOS 14 or later. Signed by The Voxel LLC and notarized by Apple. The app downloads firmware itself, so go online once before using it on a lighting network. [How to use it](https://github.com/$repo#readme)
 NOTES
 gh release create "$tag" -R "$repo" --target "$commit" --latest \
   --title "Starboard Updater $version" --notes-file "$out/notes.md" "$zip"
