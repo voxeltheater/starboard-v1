@@ -121,7 +121,7 @@ and after that it updates over Art-Net like the others.
 | Board | Effect of firmware 1.2 | Update |
 |---|---|---|
 | MONO12 | Some boards listen to the wrong channels, light stars in the wrong order, or ignore board numbers above 24 | Required |
-| MONO20 | The green light sometimes flashes briefly when nothing is wrong. The stars are not affected | Optional |
+| MONO20 | The green light sometimes flashes briefly, at minimum brightness, when nothing is wrong. The stars are not affected | Optional |
 
 1. In Starboard Updater, open the USB tab. Pick the board type and firmware, and
    press **Start Flashing**.
