@@ -11,6 +11,7 @@ final class AppModel: ObservableObject {
             guard board != oldValue else { return }
             UserDefaults.standard.set(board.rawValue, forKey: "board")
             custom = nil
+            dmxConvert = false
             reloadFirmware()
         }
     }
@@ -43,6 +44,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var routes: [DMXRoute] = []
     @Published private(set) var progress: Double?
     @Published private(set) var progressLabel = ""
+    /// Send to boards running the other mono type's firmware instead (see
+    /// `DMXUpdateJob.convertFrom`). Turned off again after every send.
+    @Published var dmxConvert = false
     private var dmxJob: DMXUpdateJob?
 
     init() {
@@ -164,7 +168,7 @@ final class AppModel: ObservableObject {
         progressLabel = ""
         dmxRunning = true
         let job = DMXUpdateJob(
-            settings: settings, firmware: fw,
+            settings: settings, firmware: fw, convertFrom: dmxConvert ? board.convertibleFrom : nil,
             log: { [weak self] text, style in
                 DispatchQueue.main.async { self?.append(text, style, usb: false) }
             },
@@ -183,6 +187,7 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async { [weak self] in
                 self?.dmxRunning = false
                 self?.dmxJob = nil
+                if send { self?.dmxConvert = false }
             }
         }.start()
     }

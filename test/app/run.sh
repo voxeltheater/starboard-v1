@@ -20,6 +20,16 @@ $h frames "$bin" "$out/swift.frames"
 python3 tools/dmx_update.py "$bin" --universes 1 --no-gzip --dump "$out/py.frames" >/dev/null
 cmp "$out/swift.frames" "$out/py.frames" && echo "frames: identical ($(($(wc -c < "$out/py.frames") / 512)) frames)"
 
+# 1b. The same for a conversion, if there's a mono build to try it with.
+mono=${2:-.pio/build/mono12/firmware.bin}
+if [ -f "$mono" ]; then
+  $h convert "$mono" "$out/swift.convert"
+  python3 tools/dmx_update.py "$mono" --convert-from mono20 --universes 1 --no-gzip --dump "$out/py.convert" >/dev/null
+  cmp "$out/swift.convert" "$out/py.convert" && echo "conversion frames: identical"
+else
+  echo "conversion frames: skipped, no mono12 build (pio run -e mono12)"
+fi
+
 # 2. gzip: Apple's deflate differs from Python's, so check it unpacks exactly.
 $h gzip "$bin" "$out/fw.gz"
 python3 -c "import gzip,sys; a=gzip.decompress(open(sys.argv[1],'rb').read()); b=open(sys.argv[2],'rb').read(); assert a==b, 'gzip mismatch'; print('gzip: unpacks to the original (%d -> %d bytes)' % (len(b), len(open(sys.argv[1],'rb').read())))" "$out/fw.gz" "$bin"

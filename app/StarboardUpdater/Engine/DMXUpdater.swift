@@ -62,17 +62,24 @@ struct DMXRoute: Identifiable, Hashable {
 final class DMXUpdateJob {
     let settings: DMXSettings
     let firmware: Firmware
+    /// Converts boards given the wrong firmware: the image is `firmware` as
+    /// usual, but addressed to boards now running this type's firmware (boards
+    /// skip updates for a type other than the one they run). Once installed,
+    /// a board is `firmware`'s type in every way. This reaches every board
+    /// running that type on the universes, including any that really are it.
+    let convertFrom: BoardType?
     let stopFlag = StopFlag()
     private let log: (String, LogStyle) -> Void
     private let routes: ([DMXRoute]) -> Void
     private let progress: (Double, String) -> Void
 
-    init(settings: DMXSettings, firmware: Firmware,
+    init(settings: DMXSettings, firmware: Firmware, convertFrom: BoardType? = nil,
          log: @escaping (String, LogStyle) -> Void,
          routes: @escaping ([DMXRoute]) -> Void,
          progress: @escaping (Double, String) -> Void) {
         self.settings = settings
         self.firmware = firmware
+        self.convertFrom = convertFrom
         self.log = log
         self.routes = routes
         self.progress = progress
@@ -215,10 +222,10 @@ final class DMXUpdateJob {
             return
         }
         let id = firmware.firmwareID
-        let frames = try UpdateProtocol.passFrames(image: image, model: id.model, buildID: id.buildID)
+        let frames = try UpdateProtocol.passFrames(image: image, model: convertFrom?.rawValue ?? id.model, buildID: id.buildID)
         let universes = settings.wireUniverses
         let perPass = Double(frames.count) / settings.rate
-        log("Sending \(id.label) for \(firmware.board.name) boards to \(universes.count) universe\(universes.count == 1 ? "" : "s"): \(image.count / 1024) KB in \(UpdateProtocol.chunkCount(imageSize: image.count)) packets, \(settings.passes) passes, about \(Int((perPass * Double(settings.passes)).rounded())) s.", .work)
+        log("Sending \(id.label) for \(firmware.board.name) boards\(convertFrom.map { " that are running \($0.name) firmware" } ?? "") to \(universes.count) universe\(universes.count == 1 ? "" : "s"): \(image.count / 1024) KB in \(UpdateProtocol.chunkCount(imageSize: image.count)) packets, \(settings.passes) passes, about \(Int((perPass * Double(settings.passes)).rounded())) s.", .work)
 
         let socket = try UDPSocket(bindIP: settings.interface?.ip, broadcast: true)
         var artnet = ArtnetPacketBuilder()

@@ -18,3 +18,15 @@ for size in 32 479 480 481 65000 150000; do
   printf '%7d bytes: ' "$size"
   "$out/test" "$out/frames.bin" "$out/image.bin" 0 "$out/frames400.bin"
 done
+
+# Converting a MONO12 board that was given MONO20 firmware: a board running
+# MONO20 (1) takes the MONO12 image, a board running MONO12 (2) ignores it, and
+# once the image is running (its build ID) it isn't installed again.
+python3 -c "import os,sys; d=bytearray(os.urandom(65000)).replace(b'SBFWID',b'xxxxxx'); d[4:24]=b'SBFWID:2:convert'.ljust(19,b'x')+b'\\0'; sys.stdout.buffer.write(bytes(d))" > "$out/image.bin"
+python3 tools/dmx_update.py "$out/image.bin" --model mono12 --convert-from mono20 --universes 1 \
+  --no-gzip --dump "$out/frames.bin" > /dev/null
+printf 'conversion:    '
+"$out/test" "$out/frames.bin" "$out/image.bin" 1
+if python3 tools/dmx_update.py "$out/image.bin" --convert-from mono12 --universes 1 --dump "$out/x" >/dev/null 2>&1; then
+  echo "FAILED: converted a type to itself"; exit 1
+fi

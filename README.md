@@ -110,6 +110,11 @@ Safety:
   image's checksum must match, and it must be built for that board type.
 - **Power loss during a download** is harmless. The board keeps its current
   firmware.
+- **Mono boards given the wrong firmware** (say, MONO12 boards running MONO20
+  firmware) ignore updates for their real type. Pick their real type and turn
+  on **Force update** to convert them all at once. It converts every board
+  running the other type's firmware on those universes, so first disconnect any
+  boards that really are that type. It turns itself off after each send.
 - **Power loss during the few seconds of install** is handled by the
   arduino-pico bootloader, which finishes the copy on the next boot.
 - **Boards skip an image they're already running,** so repeating a send is

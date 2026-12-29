@@ -329,6 +329,11 @@ def main(argv=None):
     p.add_argument("--model", choices=sorted(MODELS),
                    help="optional safety check: refuse to send unless the firmware was "
                         "built for this board type (it's read from the file either way)")
+    p.add_argument("--convert-from", choices=["mono12", "mono20"],
+                   help="for mono boards given the wrong firmware: send to boards now RUNNING "
+                        "this type's firmware, which then become the type the firmware is for. "
+                        "Converts every such board on the universes, so never use it where "
+                        "there are boards that really are this type")
     p.add_argument("--universes", required=True, type=parse_universes,
                    help="e.g. 1-20 or 1,2,5-8")
     p.add_argument("--protocol", choices=["sacn", "artnet"], default="sacn")
@@ -392,13 +397,18 @@ def main(argv=None):
         raise SystemExit(str(e))
     if args.model and MODELS[args.model] != model:
         raise SystemExit("this firmware is for %s boards, not %s" % (MODEL_NAMES[model], args.model))
+    target_model = model
+    if args.convert_from:
+        target_model = MODELS[args.convert_from]
+        if {model, target_model} != {MODELS["mono12"], MODELS["mono20"]}:
+            raise SystemExit("--convert-from only converts between mono12 and mono20")
     raw_size = len(image)
     if not args.no_gzip:
         # The arduino-pico OTA bootloader unpacks gzip images itself.
         image = gzip.compress(image, compresslevel=9, mtime=0)
 
     try:
-        header, data = build_frames(image, model, build_id, args.chunk_size)
+        header, data = build_frames(image, target_model, build_id, args.chunk_size)
     except ValueError as e:
         raise SystemExit(str(e))
     frames = pass_frames(header, data)
@@ -488,6 +498,8 @@ def main(argv=None):
 
     per_pass = len(frames) / args.rate
     print("firmware: %s, for %s boards" % (ident, MODEL_NAMES[model].upper()))
+    if args.convert_from:
+        print("CONVERTING every board running %s firmware on these universes" % args.convert_from.upper())
     print("image: %d bytes%s, CRC %08X, %d chunks"
           % (len(image), "" if args.no_gzip else " (gzip of %d)" % raw_size,
              zlib.crc32(image), len(data)))

@@ -18,6 +18,17 @@ enum BoardType: Int, CaseIterable, Identifiable {
     /// Release file names and build envs in platformio.ini.
     var fileStem: String { name.lowercased() }
 
+    /// The type whose firmware these boards can end up with by mistake, and
+    /// be converted from over DMX. The mono boards share their MCU, dials and
+    /// DMX input; RGB12 reads its dial on other pins, so it isn't offered.
+    var convertibleFrom: BoardType? {
+        switch self {
+        case .mono12: return .mono20
+        case .mono20: return .mono12
+        case .rgb12: return nil
+        }
+    }
+
     static func named(model: Int) -> String {
         BoardType(rawValue: model)?.name ?? "unknown (\(model))"
     }

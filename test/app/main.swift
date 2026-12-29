@@ -13,6 +13,10 @@ case "frames":   // frames <firmware.bin> <out>: one raw (un-gzipped) pass
     guard let id = FirmwareID.find(in: bin) else { fail("no ID") }
     let frames = try! UpdateProtocol.passFrames(image: bin, model: id.model, buildID: id.buildID)
     write(frames.flatMap { $0 }, args[3])
+case "convert":  // convert <mono .bin> <out>: as "frames", addressed to boards running the other mono type
+    let bin = Array(try! Data(contentsOf: URL(fileURLWithPath: args[2])))
+    guard let id = FirmwareID.find(in: bin), let from = BoardType(rawValue: id.model)?.convertibleFrom else { fail("not a mono build") }
+    write(try! UpdateProtocol.passFrames(image: bin, model: from.rawValue, buildID: id.buildID).flatMap { $0 }, args[3])
 case "gzip":     // gzip <in> <out>
     write(Gzip.compress(Array(try! Data(contentsOf: URL(fileURLWithPath: args[2]))))!, args[3])
 case "packets":  // packets <out>: sACN (fixed CID) and Art-Net packets for a test frame

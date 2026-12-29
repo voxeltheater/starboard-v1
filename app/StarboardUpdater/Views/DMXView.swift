@@ -13,8 +13,11 @@ struct DMXView: View {
 
     @State private var interfaces = NetworkInterface.all()
     @State private var confirming = false
+    @State private var forcePrompt = false
     @State private var inputError: String?
 
+    private var otherType: String { model.board.convertibleFrom?.name ?? "" }
+    private var convertFrom: BoardType? { model.dmxConvert ? model.board.convertibleFrom : nil }
     private var protocolValue: DMXProtocol { DMXProtocol(rawValue: proto) ?? .artnet }
 
     var body: some View {
@@ -33,11 +36,20 @@ struct DMXView: View {
         }
         .padding(4)
         .onAppear(perform: pickDefaultInterface)
-        .alert("Are all other DMX sources off?", isPresented: $confirming) {
-            Button("Send Update") { start(send: true) }
+        // Out here rather than on the checkbox: the form is disabled while busy,
+        // and an alert inside it would be too.
+        .alert("Disconnect any \(otherType) boards from the network before force updating", isPresented: $forcePrompt) {
+            Button("They're Disconnected") { model.dmxConvert = true }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Consoles and every other Art-Net or sACN source on these universes must be off. A second source corrupts the update, and boards just stay on their current firmware.\n\nSending \(model.firmware?.firmwareID.label ?? "") to \(model.board.name) boards on universes \(universes).")
+            Text("Force update installs \(model.board.name) firmware on every board running \(otherType) firmware, including real \(otherType) boards. Unplug their DMX, or leave their universes out.")
+        }
+        .alert(convertFrom.map { "Are all \($0.name) boards disconnected, and all other DMX sources off?" }
+                ?? "Are all other DMX sources off?", isPresented: $confirming) {
+            Button(convertFrom == nil ? "Send Update" : "Convert Boards") { start(send: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text((convertFrom.map { "Any real \($0.name) boards still connected will be converted too.\n\n" } ?? "") + "Consoles and every other Art-Net or sACN source on these universes must be off. A second source corrupts the update, and boards just stay on their current firmware.\n\nSending \(model.firmware?.firmwareID.label ?? "") to \(convertFrom.map { "boards running \($0.name) firmware" } ?? "\(model.board.name) boards") on universes \(universes).")
         }
     }
 
@@ -91,6 +103,22 @@ struct DMXView: View {
                 Text("Passes")
                 Stepper("\(passes)  (repeats fill in what boards missed)", value: $passes, in: 1...20)
             }
+            if let other = model.board.convertibleFrom {
+                GridRow {
+                    Text("Force update")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle("Convert boards running \(other.name) firmware to \(model.board.name)", isOn: Binding(
+                            get: { model.dmxConvert },
+                            // Turns on only once the prompt is answered.
+                            set: { on in if on { forcePrompt = true } else { model.dmxConvert = false } }))
+                        if model.dmxConvert {
+                            Text("Real \(other.name) boards must be disconnected: they would be converted too. Boards already running \(model.board.name) firmware ignore this. Needs 1.3 or later on the boards.")
+                                .font(.caption).foregroundStyle(.orange)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
         }
         .disabled(model.busy)
     }
@@ -104,7 +132,7 @@ struct DMXView: View {
             } else {
                 Button("Check Nodes") { start(send: false) }
                     .disabled(model.firmware == nil || model.firmware?.legacy == true || model.busy)
-                Button("Send Update…") {
+                Button(convertFrom == nil ? "Send Update…" : "Convert Boards…") {
                     if settings() != nil { confirming = true }
                 }
                 .keyboardShortcut(.defaultAction)
