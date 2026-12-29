@@ -1,10 +1,10 @@
 # Starboard
 
 Starboard V1 boards drive LED stars from DMX. This repo has their firmware and
-**Starboard Updater**, the Mac app that installs it.
+**Starboard Updater**, a Mac App for easy bulk updating.
 
 **[Download Starboard Updater](https://github.com/voxeltheater/starboard-v1/releases/latest/download/Starboard-Updater.zip)**
-(macOS 14 or later, Apple silicon or Intel). Open it once while online so it can
+(macOS 14 or later, Apple silicon or Intel). Requires an internet connection to download the firmware.
 download the firmware. The current firmware is **1.3.1**.
 
 ## How a board works
