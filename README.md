@@ -145,7 +145,8 @@ many times the green light flashes.
 
 | Flashes at power-up | Meaning |
 |---|---|
-| 4 (or 2 with no DMX connected) | Firmware 1.3 or later: can update over Art-Net |
+| 4 | Firmware 1.3 or later, with DMX connected: can update over Art-Net |
+| 2 | Firmware 1.3 or later, with no DMX connected: can update over Art-Net |
 | 3 | Firmware 1.2: needs USB |
 | None seen | Check power, then try USB |
 
